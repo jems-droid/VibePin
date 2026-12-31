@@ -1,0 +1,417 @@
+import type {
+  ExploreCategory,
+  FoodCategory,
+  ItineraryPlan,
+  PlaceItem,
+  PlanDayRequest,
+  SplitPlacesResult,
+  UserLocation,
+} from '../types/vibe';
+
+export const WALKABLE_RADIUS_METERS = 1500;
+export const DRIVE_RADIUS_METERS = 10000;
+
+export const MIN_RATING = 4.0;
+export const MIN_REVIEWS_RIGHT_NOW = 50;
+export const MIN_REVIEWS_EXPLORE = 100;
+
+// Strict eatery whitelist & supermarket/grocery/retail blacklist
+export const FOOD_PRIMARY_WHITELIST = [
+  'restaurant',
+  'cafe',
+  'coffee_shop',
+  'meal_takeaway',
+  'bakery',
+] as const;
+
+export const FOOD_EXCLUDED_TYPES = [
+  'supermarket',
+  'grocery_store',
+  'convenience_store',
+  'department_store',
+  'liquor_store',
+  'asian_grocery_store',
+  'discount_supermarket',
+  'hypermarket',
+  'general_store',
+  'warehouse_store',
+  'wholesaler',
+  'clothing_store',
+  'electronics_store',
+  'furniture_store',
+  'hardware_store',
+  'home_goods_store',
+  'home_improvement_store',
+  'jewelry_store',
+  'shoe_store',
+  'pet_store',
+  'auto_parts_store',
+  'building_materials_store',
+  'pharmacy',
+  'drugstore',
+] as const;
+
+const RETAIL_NAME_BLACKLIST_RE =
+  /\b(super\s*market|supermarket|hypermarket|grocery|groceries|provisions?|departmental\s*store|dept\.?\s*store|kirana|liquor|wine\s*shop|tasmac|medicals?|pharmacy|chemist|wholesal|traders?|hardware|electronics|garments|textiles|mart)\b/i;
+
+const EATERY_TYPE_RE =
+  /(restaurant|cafe|coffee|tea_house|bakery|meal_takeaway|bistro|diner|snack_bar|sandwich_shop|pizza|noodle|kebab|shawarma|ice_cream|dessert|juice_shop|bagel|donut|pastry|confectionery|food_court)/i;
+
+const LOCAL_FALLBACK_IMAGES = {
+  meal: '/src/assets/images/south_indian_meal_1798707833693.jpg',
+  cafe: '/src/assets/images/filter_coffee_tiffin_1798707834475.jpg',
+  snack: '/src/assets/images/street_snacks_chaat_1798707834213.jpg',
+  hill: '/src/assets/images/coimbatore_hill_view_1798707834150.jpg',
+  temple: '/src/assets/images/heritage_temple_courtyard_1798707833537.jpg',
+  park: '/src/assets/images/botanical_park_walk_1798707833849.jpg',
+} as const;
+
+export function buildMapsSearchUrl(name: string, address: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${address}`.trim())}`;
+}
+
+function getFallbackTone(category: string): PlaceItem['fallbackTone'] {
+  switch (category) {
+    case 'proper_meal':
+      return 'meal';
+    case 'tea_cafe':
+      return 'cafe';
+    case 'quick_bite':
+      return 'snack';
+    case 'chill_views':
+      return 'hill';
+    case 'culture_sights':
+      return 'temple';
+    case 'parks_walks':
+    case 'shopping_browse':
+    default:
+      return 'park';
+  }
+}
+
+export function getFallbackImage(category: string): string {
+  const tone = getFallbackTone(category) || 'cafe';
+  return LOCAL_FALLBACK_IMAGES[tone];
+}
+
+function triggerQuotaBanner() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+  }
+}
+
+export function isLegitFoodSpot(place: PlaceItem): boolean {
+  if (RETAIL_NAME_BLACKLIST_RE.test(place.name)) return false;
+
+  const pType = (place.primaryType || '').toLowerCase();
+  const allTypes = (place.types || []).map((t) => t.toLowerCase());
+
+  if (pType && (FOOD_EXCLUDED_TYPES as readonly string[]).includes(pType)) return false;
+  if (pType === 'store' || pType === 'food_store' || pType === 'market' || pType === 'shopping_mall') {
+    return false;
+  }
+  if (allTypes.some((t) => (FOOD_EXCLUDED_TYPES as readonly string[]).includes(t))) return false;
+
+  const hasEateryPrimary = pType ? EATERY_TYPE_RE.test(pType) : false;
+  const hasEaterySecondary = allTypes.some((t) => EATERY_TYPE_RE.test(t));
+  if (!hasEateryPrimary && !hasEaterySecondary) return false;
+
+  return place.rating >= MIN_RATING && place.reviewCount >= MIN_REVIEWS_RIGHT_NOW;
+}
+
+export function isLegitExploreSpot(place: PlaceItem): boolean {
+  return place.rating >= MIN_RATING && place.reviewCount >= MIN_REVIEWS_EXPLORE;
+}
+
+/**
+ * Balances closeness with rating and review volume so a well-reviewed popular
+ * spot slightly farther away ranks above a barely-reviewed stall next door.
+ */
+export function rankByQualityAndDistance(
+  places: PlaceItem[],
+  mode: 'food' | 'explore',
+  band: 'walkable' | 'drive'
+): PlaceItem[] {
+  const distanceWeight =
+    band === 'walkable'
+      ? mode === 'food'
+        ? 0.95
+        : 0.7
+      : mode === 'food'
+      ? 0.22
+      : 0.14;
+
+  const score = (p: PlaceItem) => {
+    const ratingScore = (p.rating - 3.8) * 3.0;
+    const popularityScore = Math.log10(Math.max(p.reviewCount, 10)) * 1.2;
+    const distanceKm = p.distanceMeters / 1000;
+    return ratingScore + popularityScore - distanceKm * distanceWeight;
+  };
+
+  return [...places].sort((a, b) => score(b) - score(a));
+}
+
+function normalizePlaces(raw: PlaceItem[], category: string, mode: 'food' | 'explore'): PlaceItem[] {
+  return raw
+    .map((p) => ({
+      ...p,
+      imageUrl: p.imageUrl || getFallbackImage(category),
+      fallbackTone: getFallbackTone(category),
+      source: 'google_places' as const,
+    }))
+    .filter((p) => (mode === 'food' ? isLegitFoodSpot(p) : isLegitExploreSpot(p)));
+}
+
+const splitCache = new Map<string, SplitPlacesResult>();
+
+async function queryBand(params: {
+  location: UserLocation;
+  mode: 'food' | 'explore';
+  category: string;
+  vegOnly: boolean;
+  openNowOnly: boolean;
+  radiusMeters: number;
+  minDistanceMeters: number;
+  maxDistanceMeters: number;
+}): Promise<{ places: PlaceItem[]; error?: string }> {
+  const resp = await fetch('/api/places/nearby', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      lat: params.location.lat,
+      lng: params.location.lng,
+      radiusMeters: params.radiusMeters,
+      minDistanceMeters: params.minDistanceMeters,
+      maxDistanceMeters: params.maxDistanceMeters,
+      disableAutoExpand: true,
+      mode: params.mode,
+      category: params.category,
+      vegOnly: params.vegOnly,
+      openNowOnly: params.openNowOnly,
+      rankPreference: 'POPULARITY',
+      maxResultCount: 20,
+    }),
+  });
+
+  if (resp.status === 429) {
+    triggerQuotaBanner();
+    return { places: [], error: 'Google Maps quota reached right now. Please try again shortly.' };
+  }
+
+  const data = (await resp.json().catch(() => ({}))) as {
+    places?: PlaceItem[];
+    error?: string;
+    quotaExceeded?: boolean;
+  };
+
+  if (data.quotaExceeded) {
+    triggerQuotaBanner();
+    return { places: [], error: 'Google Maps quota reached right now. Please try again shortly.' };
+  }
+
+  if (!resp.ok) {
+    return {
+      places: [],
+      error: data.error || 'Could not load nearby places from Google Places right now.',
+    };
+  }
+
+  const normalized = normalizePlaces(Array.isArray(data.places) ? data.places : [], params.category, params.mode);
+  return { places: normalized };
+}
+
+/**
+ * Queries live Google Places in parallel for Walkable (<1.5 km) and
+ * By Drive (1.5–10 km) without ever substituting mock/default locations.
+ */
+export async function fetchRightNowSplit(params: {
+  location: UserLocation;
+  category: FoodCategory;
+  vegOnly: boolean;
+}): Promise<SplitPlacesResult> {
+  const cacheKey = `split:food:${params.location.lat.toFixed(3)}:${params.location.lng.toFixed(3)}:${params.category}:${params.vegOnly}`;
+  const cached = splitCache.get(cacheKey);
+  if (cached) return cached;
+
+  try {
+    const [walkRes, driveRes] = await Promise.all([
+      queryBand({
+        location: params.location,
+        mode: 'food',
+        category: params.category,
+        vegOnly: params.vegOnly,
+        openNowOnly: true,
+        radiusMeters: WALKABLE_RADIUS_METERS,
+        minDistanceMeters: 0,
+        maxDistanceMeters: WALKABLE_RADIUS_METERS,
+      }),
+      queryBand({
+        location: params.location,
+        mode: 'food',
+        category: params.category,
+        vegOnly: params.vegOnly,
+        openNowOnly: true,
+        radiusMeters: DRIVE_RADIUS_METERS,
+        minDistanceMeters: WALKABLE_RADIUS_METERS,
+        maxDistanceMeters: DRIVE_RADIUS_METERS,
+      }),
+    ]);
+
+    const walkable = rankByQualityAndDistance(walkRes.places, 'food', 'walkable').slice(0, 8);
+    const seenIds = new Set(walkable.map((p) => p.id));
+    const byDrive = rankByQualityAndDistance(
+      driveRes.places.filter((p) => !seenIds.has(p.id)),
+      'food',
+      'drive'
+    ).slice(0, 8);
+
+    const error = walkable.length === 0 && byDrive.length === 0 ? walkRes.error || driveRes.error : undefined;
+    const result: SplitPlacesResult = { walkable, byDrive, error };
+    if (!error) splitCache.set(cacheKey, result);
+    return result;
+  } catch {
+    return {
+      walkable: [],
+      byDrive: [],
+      error: 'Unable to reach places service. Please check your connection and try again.',
+    };
+  }
+}
+
+export async function fetchExploreSplit(params: {
+  location: UserLocation;
+  category: ExploreCategory;
+}): Promise<SplitPlacesResult> {
+  const cacheKey = `split:explore:${params.location.lat.toFixed(3)}:${params.location.lng.toFixed(3)}:${params.category}`;
+  const cached = splitCache.get(cacheKey);
+  if (cached) return cached;
+
+  try {
+    const [walkRes, driveRes] = await Promise.all([
+      queryBand({
+        location: params.location,
+        mode: 'explore',
+        category: params.category,
+        vegOnly: false,
+        openNowOnly: false,
+        radiusMeters: WALKABLE_RADIUS_METERS,
+        minDistanceMeters: 0,
+        maxDistanceMeters: WALKABLE_RADIUS_METERS,
+      }),
+      queryBand({
+        location: params.location,
+        mode: 'explore',
+        category: params.category,
+        vegOnly: false,
+        openNowOnly: false,
+        radiusMeters: DRIVE_RADIUS_METERS,
+        minDistanceMeters: WALKABLE_RADIUS_METERS,
+        maxDistanceMeters: DRIVE_RADIUS_METERS,
+      }),
+    ]);
+
+    const walkable = rankByQualityAndDistance(walkRes.places, 'explore', 'walkable').slice(0, 8);
+    const seenIds = new Set(walkable.map((p) => p.id));
+    const byDrive = rankByQualityAndDistance(
+      driveRes.places.filter((p) => !seenIds.has(p.id)),
+      'explore',
+      'drive'
+    ).slice(0, 8);
+
+    const error = walkable.length === 0 && byDrive.length === 0 ? walkRes.error || driveRes.error : undefined;
+    const result: SplitPlacesResult = { walkable, byDrive, error };
+    if (!error) splitCache.set(cacheKey, result);
+    return result;
+  } catch {
+    return {
+      walkable: [],
+      byDrive: [],
+      error: 'Unable to reach places service. Please check your connection and try again.',
+    };
+  }
+}
+
+export async function reverseGeocodeCoords(lat: number, lng: number): Promise<string> {
+  try {
+    const resp = await fetch('/api/geocode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lat, lng }),
+    });
+    if (resp.status === 429) {
+      triggerQuotaBanner();
+      return `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
+    }
+    if (resp.ok) {
+      const data = (await resp.json()) as { label?: string };
+      if (data.label) return data.label;
+    }
+  } catch {
+    // Fallback to raw coordinates if geocoder unavailable
+  }
+  return `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
+}
+
+export async function geocodeLocationLabel(
+  address: string
+): Promise<{ location?: UserLocation; error?: string }> {
+  const trimmed = address.trim();
+  if (!trimmed) {
+    return { error: 'Please enter a neighborhood, street, or city.' };
+  }
+
+  try {
+    const resp = await fetch('/api/geocode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ address: trimmed }),
+    });
+    if (resp.status === 429) {
+      triggerQuotaBanner();
+      return { error: 'Geocoding quota reached right now. Try using your GPS location instead.' };
+    }
+    const data = (await resp.json().catch(() => ({}))) as {
+      label?: string;
+      lat?: number;
+      lng?: number;
+      error?: string;
+    };
+
+    if (!resp.ok || typeof data.lat !== 'number' || typeof data.lng !== 'number') {
+      return {
+        error: data.error || 'We couldn’t find that location. Try adding a city name.',
+      };
+    }
+
+    return {
+      location: {
+        label: data.label || trimmed,
+        lat: data.lat,
+        lng: data.lng,
+        isAutoDetected: false,
+      },
+    };
+  } catch {
+    return { error: 'Unable to look up that location right now. Please try again.' };
+  }
+}
+
+export async function generateDayPlan(request: PlanDayRequest): Promise<ItineraryPlan> {
+  const resp = await fetch('/api/plan-day', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  });
+
+  if (resp.status === 429) {
+    throw new Error('Planner quota reached right now. Please try again in a moment.');
+  }
+
+  const data = (await resp.json().catch(() => ({}))) as { plan?: ItineraryPlan; error?: string };
+
+  if (!resp.ok || !data.plan) {
+    throw new Error(data.error || 'Could not craft the day plan right now. Please try again.');
+  }
+
+  return data.plan;
+}

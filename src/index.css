@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --color-paper: #FAF8F5;
+  --color-paper-warm: #F3EFE9;
+  --color-ink: #2E2C29;
+  --color-ink-soft: #5C554E;
+  --color-ink-muted: #7C736A;
+  --color-terracotta: #C86D51;
+  --color-terracotta-dark: #AE573D;
+  --color-sage: #5E745B;
+  --color-hairline: #EBE6DF;
+}
+
+@layer base {
+  html {
+    background-color: #FAF8F5;
+    color: #2E2C29;
+    font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #FAF8F5;
+    background-image: radial-gradient(rgba(46, 44, 41, 0.025) 1px, transparent 0);
+    background-size: 22px 22px;
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: "Fraunces", Georgia, serif;
+    text-wrap: balance;
+  }
+}
+
+/* Gentle paper-polaroid settle */
+.photo-tilt-odd {
+  transform: rotate(-1.6deg);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.photo-tilt-even {
+  transform: rotate(1.6deg);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.photo-frame-group:hover .photo-tilt-odd,
+.photo-frame-group:hover .photo-tilt-even,
+.photo-frame-group:focus-within .photo-tilt-odd,
+.photo-frame-group:focus-within .photo-tilt-even {
+  transform: rotate(0deg) translateY(-2px);
+}
+
+/* Blends user-attached sketch seamlessly onto #FAF8F5 with lighter warm ink tone */
+.sketch-blend {
+  mix-blend-mode: multiply;
+  filter: sepia(0.28) brightness(1.09) contrast(0.84) saturate(0.65);
+  opacity: 0.78;
+}
+
+@keyframes softFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-soft-in {
+  animation: softFadeUp 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-tilt-odd,
+  .photo-tilt-even,
+  .animate-soft-in {
+    transition: none;
+    animation: none;
+  }
+  .photo-frame-group:hover .photo-tilt-odd,
+  .photo-frame-group:hover .photo-tilt-even {
+    transform: none;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
