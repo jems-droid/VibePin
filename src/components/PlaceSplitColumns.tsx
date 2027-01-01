@@ -84,6 +84,17 @@ function ColumnSkeleton() {
   );
 }
 
+function formatColumnDuration(distanceMeters: number, columnMode: 'walkable' | 'drive'): string {
+  if (columnMode === 'walkable') {
+    const walkMins = Math.max(1, Math.round(distanceMeters / 78));
+    return `${walkMins} min walk`;
+  }
+  const km = distanceMeters / 1000;
+  const speedKmh = km > 12 ? 35 : km < 2.5 ? 18 : 22;
+  const driveMins = Math.max(4, Math.round((km / speedKmh) * 60));
+  return `~${driveMins} min drive`;
+}
+
 function SpotColumn({
   title,
   subtitle,
@@ -91,6 +102,7 @@ function SpotColumn({
   loading,
   emptyHint,
   noteLabel,
+  columnMode,
 }: {
   title: string;
   subtitle: string;
@@ -98,6 +110,7 @@ function SpotColumn({
   loading: boolean;
   emptyHint: string;
   noteLabel?: string;
+  columnMode: 'walkable' | 'drive';
 }) {
   return (
     <section className="flex flex-col min-w-0">
@@ -133,23 +146,25 @@ function SpotColumn({
               <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] font-medium text-[#C86D51] tabular-nums mb-1">
                 <span>{place.distanceLabel}</span>
                 <span aria-hidden="true" className="text-[#C8BCB0]">·</span>
-                <span>{place.durationLabel}</span>
+                <span>{formatColumnDuration(place.distanceMeters, columnMode)}</span>
               </div>
 
-              <h3 className="font-editorial text-[19px] leading-[1.2] font-medium text-[#2E2C29] mb-1.5">
+              <h3 className={`font-editorial text-[19px] leading-[1.2] font-medium text-[#2E2C29] ${place.vibeNote.trim() ? 'mb-1.5' : 'mb-2.5'}`}>
                 {place.name}
               </h3>
 
-              <p className="text-[13px] leading-[1.5] text-[#5C554E] mb-2.5">
-                {noteLabel ? (
-                  <>
-                    <span className="text-[#7C736A]">{noteLabel} </span>
-                    {place.vibeNote}
-                  </>
-                ) : (
-                  place.vibeNote
-                )}
-              </p>
+              {place.vibeNote.trim() && (
+                <p className="text-[13px] leading-[1.5] text-[#5C554E] mb-2.5">
+                  {noteLabel ? (
+                    <>
+                      <span className="text-[#7C736A]">{noteLabel} </span>
+                      {place.vibeNote}
+                    </>
+                  ) : (
+                    place.vibeNote
+                  )}
+                </p>
+              )}
 
               <div className="flex items-center justify-between gap-2 pt-0.5">
                 <div className="flex items-center gap-1.5 text-[12px] text-[#6E665E] tabular-nums min-w-0">
@@ -212,6 +227,7 @@ export function PlaceSplitColumns({
         loading={loading}
         emptyHint={emptyWalkHint}
         noteLabel={noteLabel}
+        columnMode="walkable"
       />
 
       <SpotColumn
@@ -221,6 +237,7 @@ export function PlaceSplitColumns({
         loading={loading}
         emptyHint={emptyDriveHint}
         noteLabel={noteLabel}
+        columnMode="drive"
       />
     </div>
   );

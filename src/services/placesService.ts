@@ -57,6 +57,57 @@ const RETAIL_NAME_BLACKLIST_RE =
 const EATERY_TYPE_RE =
   /(restaurant|cafe|coffee|tea_house|bakery|meal_takeaway|bistro|diner|snack_bar|sandwich_shop|pizza|noodle|kebab|shawarma|ice_cream|dessert|juice_shop|bagel|donut|pastry|confectionery|food_court)/i;
 
+export const SHOPPING_EXCLUDED_TYPES = [
+  'supermarket',
+  'grocery_store',
+  'convenience_store',
+  'asian_grocery_store',
+  'discount_supermarket',
+  'hypermarket',
+  'food_store',
+  'farmers_market',
+  'flea_market',
+  'butcher_shop',
+  'health_food_store',
+  'liquor_store',
+  'discount_store',
+  'warehouse_store',
+  'wholesaler',
+  'general_store',
+  'hardware_store',
+  'building_materials_store',
+  'home_improvement_store',
+  'auto_parts_store',
+  'pet_store',
+  'service',
+  'storage',
+  'electrician',
+  'plumber',
+  'locksmith',
+  'roofing_contractor',
+  'moving_company',
+  'cell_phone_store',
+  'electronics_store',
+  'furniture_store',
+  'garden_center',
+] as const;
+
+const SHOPPING_EXCLUDED_PRIMARY_TYPES = [
+  ...SHOPPING_EXCLUDED_TYPES,
+  'market',
+  'store',
+  'department_store',
+] as const;
+
+const SHOPPING_NAME_BLACKLIST_RE =
+  /\b(laser|cnc|cut(?:ting)?|fabricat\w*|manufactur\w*|industr\w*|engineer\w*|machin\w*|tooling|welding|mould\w*|mold\w*|packaging|plastics?|chemicals?|polymers?|steel|iron|pipes?|valves?|bearings?|fasteners?|cables?|wires?|motors?|pumps?|solar|inverter|battery|batteries|hardwares?|sanitary|plywood|tiles?|granite|marble|cement|paint|timber|electricals?|electronics?|mobile\s*(?:care|repair|service)|spare\s*parts?|auto\s*parts?|tyres?|tires?|garage|workshop|vegetables?|veg\s*(?:market|stall|shop)|mandi|fruits?|fish\s*market|meat\s*shop|mutton|chicken\s*stall|provision\w*|grocery|groceries|super\s*market|supermarket|hypermarket|kirana|dept\.?\s*store|departmental|wholesal\w*|distribut\w*|exporters?|importers?|traders?|agencies|enterprises?|solutions?|services?|consult\w*|logistics|courier|cargo|xerox|printing|offset|signage|medicals?|pharmacy|chemist|clinic|hospital|diagnostics|optical|fertilizer|seeds?|agro|pesticide)\b/i;
+
+const SHOPPING_ALLOWED_TYPE_RE =
+  /(book_store|gift_shop|shopping_mall|art_gallery|clothing_store|womens_clothing_store|jewelry_store|home_goods_store|thrift_store|toy_store|cosmetics_store|shoe_store)/i;
+
+const GENERIC_BLURB_RE =
+  /^(well-rated .+ nearby\.?|local favorite right around this stretch\.?|restaurant|vegetarian restaurant|vegan restaurant|family restaurant|fast food restaurant|meal takeaway|store|shop|market)$/i;
+
 const LOCAL_FALLBACK_IMAGES = {
   meal: '/src/assets/images/south_indian_meal_1798707833693.jpg',
   cafe: '/src/assets/images/filter_coffee_tiffin_1798707834475.jpg',
@@ -119,7 +170,26 @@ export function isLegitFoodSpot(place: PlaceItem): boolean {
   return place.rating >= MIN_RATING && place.reviewCount >= MIN_REVIEWS_RIGHT_NOW;
 }
 
+export function isLegitShoppingSpot(place: PlaceItem): boolean {
+  if (SHOPPING_NAME_BLACKLIST_RE.test(place.name)) return false;
+
+  const pType = (place.primaryType || '').toLowerCase();
+  const allTypes = (place.types || []).map((t) => t.toLowerCase());
+
+  if (pType && (SHOPPING_EXCLUDED_PRIMARY_TYPES as readonly string[]).includes(pType)) return false;
+  if (allTypes.some((t) => (SHOPPING_EXCLUDED_TYPES as readonly string[]).includes(t))) return false;
+
+  const hasAllowedPrimary = pType ? SHOPPING_ALLOWED_TYPE_RE.test(pType) : false;
+  const hasAllowedSecondary = allTypes.some((t) => SHOPPING_ALLOWED_TYPE_RE.test(t));
+  if (!hasAllowedPrimary && !hasAllowedSecondary) return false;
+
+  return place.rating >= MIN_RATING && place.reviewCount >= MIN_REVIEWS_EXPLORE;
+}
+
 export function isLegitExploreSpot(place: PlaceItem): boolean {
+  if (place.category === 'shopping_browse') {
+    return isLegitShoppingSpot(place);
+  }
   return place.rating >= MIN_RATING && place.reviewCount >= MIN_REVIEWS_EXPLORE;
 }
 
@@ -151,10 +221,18 @@ export function rankByQualityAndDistance(
   return [...places].sort((a, b) => score(b) - score(a));
 }
 
+function cleanVibeNote(note?: string): string {
+  const trimmed = (note || '').trim();
+  if (!trimmed || GENERIC_BLURB_RE.test(trimmed)) return '';
+  return trimmed;
+}
+
 function normalizePlaces(raw: PlaceItem[], category: string, mode: 'food' | 'explore'): PlaceItem[] {
   return raw
     .map((p) => ({
       ...p,
+      category: p.category || category,
+      vibeNote: cleanVibeNote(p.vibeNote),
       imageUrl: p.imageUrl || getFallbackImage(category),
       fallbackTone: getFallbackTone(category),
       source: 'google_places' as const,

@@ -54,7 +54,7 @@ function formatDistanceAndTime(meters: number): {
   }
   const km = meters / 1000;
   const kmStr = km < 10 ? km.toFixed(1) : Math.round(km).toString();
-  if (meters <= 1800) {
+  if (meters < 1500) {
     const walkMins = Math.max(12, Math.round(meters / 80));
     return {
       distanceMeters: meters,
@@ -63,9 +63,9 @@ function formatDistanceAndTime(meters: number): {
       travelMode: 'walk',
     };
   }
-  // Urban average speed ~22 km/h for <12 km drives, ~35 km/h further out
-  const speedKmh = km > 12 ? 35 : 22;
-  const driveMins = Math.max(5, Math.round((km / speedKmh) * 60));
+  // Urban average speed: ~18 km/h for short trips (<2.5 km), ~22 km/h (<12 km), ~35 km/h farther out
+  const speedKmh = km > 12 ? 35 : km < 2.5 ? 18 : 22;
+  const driveMins = Math.max(4, Math.round((km / speedKmh) * 60));
   return {
     distanceMeters: meters,
     distanceLabel: `${kmStr} km`,
@@ -89,6 +89,13 @@ interface RawGooglePlace {
   currentOpeningHours?: { openNow?: boolean; weekdayDescriptions?: string[] };
   editorialSummary?: { text?: string };
   servesVegetarianFood?: boolean;
+  outdoorSeating?: boolean;
+  liveMusic?: boolean;
+  servesBreakfast?: boolean;
+  servesBrunch?: boolean;
+  servesCoffee?: boolean;
+  servesDessert?: boolean;
+  goodForGroups?: boolean;
   googleMapsUri?: string;
   photos?: Array<{
     name?: string;
@@ -143,11 +150,7 @@ function mapRawPlace(
       ? `/api/places/photo?name=${encodeURIComponent(photoName)}&maxWidthPx=640`
       : '';
 
-  const vibeNote =
-    p.editorialSummary?.text?.trim() ||
-    (p.primaryTypeDisplayName?.text
-      ? `Well-rated ${p.primaryTypeDisplayName.text.toLowerCase()} nearby.`
-      : 'Local favorite right around this stretch.');
+  const vibeNote = buildSpecificVibeNote(p);
 
   const types = p.types ?? [];
   const inferredVeg =
@@ -256,10 +259,144 @@ function isLegitFoodPlace(place: {
   return place.rating >= 4.0 && place.reviewCount >= 50;
 }
 
-function isLegitExplorePlace(place: {
+const GENERIC_TYPE_LABELS = new Set([
+  'restaurant',
+  'vegetarian restaurant',
+  'vegan restaurant',
+  'family restaurant',
+  'fast food restaurant',
+  'meal takeaway',
+  'food',
+  'food store',
+  'store',
+  'shop',
+  'market',
+  'point of interest',
+  'establishment',
+  'local business',
+  'tourist attraction',
+]);
+
+function buildSpecificVibeNote(p: RawGooglePlace): string {
+  const editorial = p.editorialSummary?.text?.trim();
+  if (editorial) return editorial;
+
+  const parts: string[] = [];
+  const typeLabel = p.primaryTypeDisplayName?.text?.trim();
+  if (typeLabel && !GENERIC_TYPE_LABELS.has(typeLabel.toLowerCase())) {
+    parts.push(typeLabel);
+  }
+
+  const vibes: string[] = [];
+  if (p.outdoorSeating) vibes.push('outdoor seating');
+  if (p.liveMusic) vibes.push('live music');
+  if (p.servesBreakfast && p.servesCoffee) {
+    vibes.push('breakfast & coffee');
+  } else if (p.servesBreakfast) {
+    vibes.push('breakfast');
+  } else if (p.servesBrunch) {
+    vibes.push('brunch');
+  } else if (p.servesCoffee && !/coffee|cafe/i.test(typeLabel || '')) {
+    vibes.push('coffee');
+  }
+  if (p.servesDessert && !/dessert|bakery|ice cream/i.test(typeLabel || '')) {
+    vibes.push('desserts');
+  }
+  if (p.goodForGroups && vibes.length < 2) {
+    vibes.push('good for groups');
+  }
+
+  const combined = [...parts, ...vibes.slice(0, parts.length > 0 ? 1 : 2)];
+  return combined.join(' · ');
+}
+
+const SHOPPING_EXCLUDED_TYPES = [
+  'supermarket',
+  'grocery_store',
+  'convenience_store',
+  'asian_grocery_store',
+  'discount_supermarket',
+  'hypermarket',
+  'food_store',
+  'farmers_market',
+  'flea_market',
+  'butcher_shop',
+  'health_food_store',
+  'liquor_store',
+  'discount_store',
+  'warehouse_store',
+  'wholesaler',
+  'general_store',
+  'hardware_store',
+  'building_materials_store',
+  'home_improvement_store',
+  'auto_parts_store',
+  'pet_store',
+  'service',
+  'storage',
+  'electrician',
+  'plumber',
+  'locksmith',
+  'roofing_contractor',
+  'moving_company',
+  'cell_phone_store',
+  'electronics_store',
+  'furniture_store',
+  'garden_center',
+];
+
+const SHOPPING_EXCLUDED_PRIMARY_TYPES = [
+  ...SHOPPING_EXCLUDED_TYPES,
+  'market',
+  'store',
+  'department_store',
+];
+
+const SHOPPING_NAME_BLACKLIST_RE =
+  /\b(laser|cnc|cut(?:ting)?|fabricat\w*|manufactur\w*|industr\w*|engineer\w*|machin\w*|tooling|welding|mould\w*|mold\w*|packaging|plastics?|chemicals?|polymers?|steel|iron|pipes?|valves?|bearings?|fasteners?|cables?|wires?|motors?|pumps?|solar|inverter|battery|batteries|hardwares?|sanitary|plywood|tiles?|granite|marble|cement|paint|timber|electricals?|electronics?|mobile\s*(?:care|repair|service)|spare\s*parts?|auto\s*parts?|tyres?|tires?|garage|workshop|vegetables?|veg\s*(?:market|stall|shop)|mandi|fruits?|fish\s*market|meat\s*shop|mutton|chicken\s*stall|provision\w*|grocery|groceries|super\s*market|supermarket|hypermarket|kirana|dept\.?\s*store|departmental|wholesal\w*|distribut\w*|exporters?|importers?|traders?|agencies|enterprises?|solutions?|services?|consult\w*|logistics|courier|cargo|xerox|printing|offset|signage|medicals?|pharmacy|chemist|clinic|hospital|diagnostics|optical|fertilizer|seeds?|agro|pesticide)\b/i;
+
+const SHOPPING_ALLOWED_TYPE_RE =
+  /(book_store|gift_shop|shopping_mall|art_gallery|clothing_store|womens_clothing_store|jewelry_store|home_goods_store|thrift_store|toy_store|cosmetics_store|shoe_store)/i;
+
+function isLegitShoppingPlace(place: {
+  name: string;
+  primaryType?: string;
+  types?: string[];
   rating: number;
   reviewCount: number;
 }): boolean {
+  if (SHOPPING_NAME_BLACKLIST_RE.test(place.name)) return false;
+
+  const pType = (place.primaryType || '').toLowerCase();
+  const allTypes = (place.types || []).map((t) => t.toLowerCase());
+
+  if (pType && SHOPPING_EXCLUDED_PRIMARY_TYPES.includes(pType)) return false;
+  if (allTypes.some((t) => SHOPPING_EXCLUDED_TYPES.includes(t))) return false;
+
+  const hasAllowedPrimary = pType ? SHOPPING_ALLOWED_TYPE_RE.test(pType) : false;
+  const hasAllowedSecondary = allTypes.some((t) => SHOPPING_ALLOWED_TYPE_RE.test(t));
+  if (!hasAllowedPrimary && !hasAllowedSecondary) return false;
+
+  return place.rating >= 4.0 && place.reviewCount >= 100;
+}
+
+function isLegitExplorePlace(place: {
+  name?: string;
+  primaryType?: string;
+  types?: string[];
+  category?: string;
+  rating: number;
+  reviewCount: number;
+}): boolean {
+  if (place.category === 'shopping_browse') {
+    return isLegitShoppingPlace({
+      name: place.name || '',
+      primaryType: place.primaryType,
+      types: place.types,
+      rating: place.rating,
+      reviewCount: place.reviewCount,
+    });
+  }
   return place.rating >= 4.0 && place.reviewCount >= 100;
 }
 
@@ -308,6 +445,13 @@ async function fetchGoogleNearby(params: {
     'places.currentOpeningHours.openNow',
     'places.editorialSummary',
     'places.servesVegetarianFood',
+    'places.outdoorSeating',
+    'places.liveMusic',
+    'places.servesBreakfast',
+    'places.servesBrunch',
+    'places.servesCoffee',
+    'places.servesDessert',
+    'places.goodForGroups',
     'places.googleMapsUri',
     'places.photos',
   ].join(',');
@@ -419,18 +563,39 @@ function getTypesForFood(category: string, vegOnly: boolean): {
   }
 }
 
-function getTypesForExplore(category: string): { types: string[] } {
+function getTypesForExplore(category: string): {
+  includedTypes?: string[];
+  includedPrimaryTypes?: string[];
+  excludedTypes?: string[];
+  excludedPrimaryTypes?: string[];
+} {
   switch (category) {
     case 'chill_views':
-      return { types: ['scenic_spot', 'tourist_attraction', 'observation_deck', 'park'] };
+      return { includedTypes: ['scenic_spot', 'tourist_attraction', 'observation_deck', 'park'] };
     case 'culture_sights':
-      return { types: ['museum', 'art_gallery', 'hindu_temple', 'historical_landmark', 'cultural_landmark'] };
+      return { includedTypes: ['museum', 'art_gallery', 'hindu_temple', 'historical_landmark', 'cultural_landmark'] };
     case 'parks_walks':
-      return { types: ['park', 'botanical_garden', 'garden', 'hiking_area'] };
+      return { includedTypes: ['park', 'botanical_garden', 'garden', 'hiking_area'] };
     case 'shopping_browse':
-      return { types: ['book_store', 'market', 'gift_shop', 'shopping_mall', 'art_gallery'] };
+      return {
+        includedPrimaryTypes: [
+          'book_store',
+          'gift_shop',
+          'shopping_mall',
+          'art_gallery',
+          'clothing_store',
+          'womens_clothing_store',
+          'jewelry_store',
+          'home_goods_store',
+          'thrift_store',
+          'toy_store',
+          'cosmetics_store',
+        ],
+        excludedTypes: SHOPPING_EXCLUDED_TYPES,
+        excludedPrimaryTypes: SHOPPING_EXCLUDED_PRIMARY_TYPES,
+      };
     default:
-      return { types: ['tourist_attraction', 'park', 'museum'] };
+      return { includedTypes: ['tourist_attraction', 'park', 'museum'] };
   }
 }
 
@@ -606,7 +771,10 @@ async function createServer() {
           lat,
           lng,
           radiusMeters: rad,
-          includedTypes: mapping.types,
+          includedPrimaryTypes: mapping.includedPrimaryTypes,
+          includedTypes: mapping.includedTypes,
+          excludedTypes: mapping.excludedTypes,
+          excludedPrimaryTypes: mapping.excludedPrimaryTypes,
           maxResultCount: Math.min(20, maxResultCount),
           rankPreference: 'POPULARITY',
         });
