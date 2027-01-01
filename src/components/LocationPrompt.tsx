@@ -53,10 +53,10 @@ export function LocationPrompt({
 
   const activeError = formError || locationError;
 
-  // When a location is already set and not editing, show a quiet editable pill
+  // Compact editable location pill once set
   if (location && !editing) {
     return (
-      <div className={`flex flex-wrap items-center ${compact ? 'justify-end' : 'justify-center'} gap-2`}>
+      <div className={`inline-flex items-center ${compact ? 'justify-start' : 'justify-center'} gap-1.5 min-w-0`}>
         <button
           type="button"
           onClick={() => {
@@ -64,33 +64,34 @@ export function LocationPrompt({
             setFormError(null);
             setEditing(true);
           }}
-          className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-full bg-[#F3EFE9] hover:bg-[#E9E2D7] border border-[#E4DCD0] text-[13px] font-medium text-[#2E2C29] transition-colors cursor-pointer max-w-[260px]"
+          className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-full bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--hairline)] text-[13px] font-medium text-[var(--ink)] theme-transition cursor-pointer max-w-[240px] sm:max-w-[300px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40"
           aria-label="Change current location"
         >
-          <span className="text-[#C86D51] shrink-0">
+          <span className="text-[var(--accent)] shrink-0">
             <PinDoodle className="w-4 h-4" />
           </span>
           <span className="truncate">{location.label}</span>
         </button>
+
         <button
           type="button"
           onClick={onAutoLocate}
           disabled={locating}
           title="Refresh GPS location"
           aria-label="Refresh GPS location"
-          className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-[#E4DCD0] text-[#5C554E] hover:text-[#C86D51] hover:bg-[#F3EFE9] transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+          className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--hairline)] text-[var(--ink-soft)] hover:text-[var(--accent)] theme-transition cursor-pointer disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40"
         >
-          {locating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Crosshair className="w-4 h-4" />}
+          {locating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Crosshair className="w-4 h-4" strokeWidth={1.65} />}
         </button>
       </div>
     );
   }
 
   return (
-    <div className={`w-full ${compact ? 'max-w-md mx-auto' : 'max-w-sm mx-auto'} space-y-2.5`}>
+    <div className={`w-full ${compact ? 'max-w-md' : 'max-w-md mx-auto'} space-y-2.5 animate-view-in`}>
       <form onSubmit={handleSubmit} className="space-y-2.5">
         <div className="relative flex items-center">
-          <span className="absolute left-3.5 text-[#C86D51] pointer-events-none">
+          <span className="absolute left-4 text-[var(--accent)] pointer-events-none">
             <PinDoodle className="w-4 h-4" />
           </span>
           <input
@@ -102,18 +103,18 @@ export function LocationPrompt({
             }}
             placeholder="Where are you?"
             aria-label="Where are you?"
-            className="w-full min-h-[48px] pl-10 pr-24 py-2.5 rounded-full bg-white border border-[#E0D8CC] text-[14px] text-[#2E2C29] placeholder:text-[#968C81] focus:outline-none focus:border-[#C86D51] focus:ring-2 focus:ring-[#C86D51]/15 transition-colors"
+            className="w-full min-h-[48px] pl-10 pr-20 py-2.5 rounded-full bg-[var(--surface)] border border-[var(--hairline)] text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:bg-[var(--surface-hover)] focus:ring-2 focus:ring-[var(--accent)]/35 theme-transition"
           />
           <button
             type="submit"
             disabled={searching || !draft.trim()}
-            className="absolute right-1.5 min-h-[38px] px-4 py-1.5 rounded-full bg-[#2E2C29] hover:bg-[#C86D51] text-[#FAF8F5] text-[12.5px] font-medium transition-colors cursor-pointer disabled:opacity-45"
+            className="absolute right-1.5 min-h-[36px] px-4 py-1.5 rounded-full bg-[var(--ink)] hover:bg-[var(--accent-solid)] text-[var(--bg-from)] hover:text-[var(--accent-on-solid)] text-[12.5px] font-semibold theme-transition cursor-pointer disabled:opacity-35 whitespace-nowrap"
           >
             {searching ? '...' : 'Set'}
           </button>
         </div>
 
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-2">
           <button
             type="button"
             onClick={() => {
@@ -121,14 +122,14 @@ export function LocationPrompt({
               onAutoLocate();
             }}
             disabled={locating}
-            className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#F3EFE9] hover:bg-[#EAE2D6] border border-[#E4DCD0] text-[13px] font-medium text-[#2E2C29] transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+            className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[var(--accent-soft)] hover:opacity-90 text-[13px] font-medium text-[var(--accent-ink)] theme-transition cursor-pointer disabled:opacity-60 whitespace-nowrap"
           >
             {locating ? (
-              <Loader2 className="w-4 h-4 animate-spin text-[#C86D51]" />
+              <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              <Crosshair className="w-4 h-4 text-[#C86D51]" />
+              <Crosshair className="w-4 h-4" strokeWidth={1.75} />
             )}
-            <span>{locating ? 'Finding you...' : 'Use my current location'}</span>
+            <span>{locating ? 'Finding you...' : 'Use my location'}</span>
           </button>
 
           {location && (
@@ -139,9 +140,9 @@ export function LocationPrompt({
                 setFormError(null);
               }}
               aria-label="Cancel editing location"
-              className="w-10 h-10 inline-flex items-center justify-center rounded-full border border-[#E4DCD0] text-[#7C736A] hover:text-[#2E2C29] hover:bg-[#F3EFE9] transition-colors cursor-pointer"
+              className="w-10 h-10 inline-flex items-center justify-center rounded-full bg-[var(--surface)] border border-[var(--hairline)] text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-[var(--surface-hover)] theme-transition cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" strokeWidth={1.65} />
             </button>
           )}
         </div>
@@ -156,7 +157,7 @@ export function LocationPrompt({
               setDraft('');
               setFormError(null);
             }}
-            className="text-[11.5px] text-[#8A8075] hover:text-[#C86D51] underline decoration-[#D6CDC1] cursor-pointer"
+            className="text-[12px] text-[var(--ink-muted)] hover:text-[var(--accent-ink)] underline decoration-[var(--hairline)] cursor-pointer theme-transition"
           >
             Clear saved location
           </button>
@@ -164,7 +165,7 @@ export function LocationPrompt({
       )}
 
       {activeError && (
-        <p className="text-center text-[12.5px] text-[#A24E35] leading-snug">{activeError}</p>
+        <p className="text-center text-[12.5px] text-[var(--accent-ink)] leading-snug">{activeError}</p>
       )}
     </div>
   );

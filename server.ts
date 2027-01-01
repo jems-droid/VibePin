@@ -237,6 +237,9 @@ const FOOD_NAME_BLACKLIST_RE =
 const EATERY_TYPE_RE =
   /(restaurant|cafe|coffee|tea_house|bakery|meal_takeaway|bistro|diner|snack_bar|sandwich_shop|pizza|noodle|kebab|shawarma|ice_cream|dessert|juice_shop|bagel|donut|pastry|confectionery|food_court)/i;
 
+const GENERIC_CHAIN_BLACKLIST_RE =
+  /\b(mcdonald'?s|burger\s*king|kfc|kentucky\s*fried|subway|domino'?s|pizza\s*hut|papa\s*john'?s|taco\s*bell|wendy'?s|popeyes|little\s*caesars|chipotle|panda\s*express|dunkin'?|starbucks|tim\s*hortons|costa\s*coffee|cafe\s*coffee\s*day|ccd|baskin[- ]?robbins|dairy\s*queen|sonic\s*drive|arby'?s|jack\s*in\s*the\s*box|five\s*guys|panera\s*bread|applebee'?s|chili'?s|olive\s*garden|tgi\s*friday|denny'?s|ihop|waffle\s*house|7[- ]?eleven|circle\s*k|walmart|target|costco|reliance\s*(?:fresh|smart|mart|digital)|d[- ]?mart|more\s*supermarket|big\s*bazaar|spencer'?s|nilgiris|pazhamudir|lulu\s*hypermarket)\b/i;
+
 function isLegitFoodPlace(place: {
   name: string;
   primaryType?: string;
@@ -245,6 +248,7 @@ function isLegitFoodPlace(place: {
   reviewCount: number;
 }): boolean {
   if (FOOD_NAME_BLACKLIST_RE.test(place.name)) return false;
+  if (GENERIC_CHAIN_BLACKLIST_RE.test(place.name)) return false;
 
   const pType = (place.primaryType || '').toLowerCase();
   const allTypes = (place.types || []).map((t) => t.toLowerCase());
@@ -366,6 +370,7 @@ function isLegitShoppingPlace(place: {
   reviewCount: number;
 }): boolean {
   if (SHOPPING_NAME_BLACKLIST_RE.test(place.name)) return false;
+  if (GENERIC_CHAIN_BLACKLIST_RE.test(place.name)) return false;
 
   const pType = (place.primaryType || '').toLowerCase();
   const allTypes = (place.types || []).map((t) => t.toLowerCase());

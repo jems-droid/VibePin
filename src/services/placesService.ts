@@ -9,7 +9,7 @@ import type {
 } from '../types/vibe';
 
 export const WALKABLE_RADIUS_METERS = 1500;
-export const DRIVE_RADIUS_METERS = 10000;
+export const DRIVE_RADIUS_METERS = 8500;
 
 export const MIN_RATING = 4.0;
 export const MIN_REVIEWS_RIGHT_NOW = 50;
@@ -56,6 +56,21 @@ const RETAIL_NAME_BLACKLIST_RE =
 
 const EATERY_TYPE_RE =
   /(restaurant|cafe|coffee|tea_house|bakery|meal_takeaway|bistro|diner|snack_bar|sandwich_shop|pizza|noodle|kebab|shawarma|ice_cream|dessert|juice_shop|bagel|donut|pastry|confectionery|food_court)/i;
+
+const GENERIC_CHAIN_BLACKLIST_RE =
+  /\b(mcdonald'?s|burger\s*king|kfc|kentucky\s*fried|subway|domino'?s|pizza\s*hut|papa\s*john'?s|taco\s*bell|wendy'?s|popeyes|little\s*caesars|chipotle|panda\s*express|dunkin'?|starbucks|tim\s*hortons|costa\s*coffee|cafe\s*coffee\s*day|ccd|baskin[- ]?robbins|dairy\s*queen|sonic\s*drive|arby'?s|jack\s*in\s*the\s*box|five\s*guys|panera\s*bread|applebee'?s|chili'?s|olive\s*garden|tgi\s*friday|denny'?s|ihop|waffle\s*house|7[- ]?eleven|circle\s*k|walmart|target|costco|reliance\s*(?:fresh|smart|mart|digital)|d[- ]?mart|more\s*supermarket|big\s*bazaar|spencer'?s|nilgiris|pazhamudir|lulu\s*hypermarket)\b/i;
+
+export function formatWalkTime(distanceMeters: number): string {
+  const walkMins = Math.max(1, Math.round(distanceMeters / 78));
+  return `${walkMins} min walk`;
+}
+
+export function formatDriveTime(distanceMeters: number): string {
+  const km = distanceMeters / 1000;
+  const speedKmh = km > 12 ? 35 : km < 2.5 ? 18 : 22;
+  const driveMins = Math.max(2, Math.round((km / speedKmh) * 60));
+  return `~${driveMins} min drive`;
+}
 
 export const SHOPPING_EXCLUDED_TYPES = [
   'supermarket',
@@ -153,6 +168,7 @@ function triggerQuotaBanner() {
 
 export function isLegitFoodSpot(place: PlaceItem): boolean {
   if (RETAIL_NAME_BLACKLIST_RE.test(place.name)) return false;
+  if (GENERIC_CHAIN_BLACKLIST_RE.test(place.name)) return false;
 
   const pType = (place.primaryType || '').toLowerCase();
   const allTypes = (place.types || []).map((t) => t.toLowerCase());
@@ -172,6 +188,7 @@ export function isLegitFoodSpot(place: PlaceItem): boolean {
 
 export function isLegitShoppingSpot(place: PlaceItem): boolean {
   if (SHOPPING_NAME_BLACKLIST_RE.test(place.name)) return false;
+  if (GENERIC_CHAIN_BLACKLIST_RE.test(place.name)) return false;
 
   const pType = (place.primaryType || '').toLowerCase();
   const allTypes = (place.types || []).map((t) => t.toLowerCase());

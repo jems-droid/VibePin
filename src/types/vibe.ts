@@ -1,4 +1,20 @@
-export type PageView = 'home' | 'right-now' | 'explore' | 'plan-day';
+export type PageView = 'home' | 'right-now' | 'explore' | 'plan' | 'saved';
+
+export type WeatherMood =
+  | 'morning-sun'
+  | 'afternoon-sun'
+  | 'overcast'
+  | 'rainy'
+  | 'golden-hour'
+  | 'night';
+
+export interface LiveWeather {
+  temperatureC: number;
+  weatherCode: number;
+  conditionLabel: string;
+  isDay: boolean;
+  mood: WeatherMood;
+}
 
 export type FoodCategory = 'proper_meal' | 'quick_bite' | 'tea_cafe';
 export type ExploreCategory = 'chill_views' | 'culture_sights' | 'parks_walks' | 'shopping_browse';
