@@ -39,7 +39,7 @@ export function SavedTab({
           className="inline-flex items-center gap-1.5 min-h-[40px] px-3 -ml-2 rounded-full text-[13.5px] font-medium text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-[var(--surface)] theme-transition cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" strokeWidth={1.7} />
-          <span>Back to saved trips</span>
+          <span>back to saved trips</span>
         </button>
 
         <PlanTimeline
@@ -59,10 +59,10 @@ export function SavedTab({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-[-0.025em] leading-[1.15] text-[var(--ink)]">
-            Saved
+            saved
           </h1>
           <p className="text-[14.5px] text-[var(--ink-soft)] mt-1">
-            Your bookmarked spots and day plans on this device.
+            spots and plans you tucked away here
           </p>
         </div>
 
@@ -76,7 +76,7 @@ export function SavedTab({
                 : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'
             }`}
           >
-            Places ({savedPlaces.length})
+            places ({savedPlaces.length})
           </button>
           <button
             type="button"
@@ -87,7 +87,7 @@ export function SavedTab({
                 : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'
             }`}
           >
-            Trips ({savedTrips.length})
+            trips ({savedTrips.length})
           </button>
         </div>
       </div>
@@ -96,9 +96,9 @@ export function SavedTab({
         savedPlaces.length === 0 ? (
           <div className="py-16 px-6 rounded-2xl bg-[var(--surface)] border border-[var(--hairline)] text-center space-y-3">
             <SavedDoodle className="w-12 h-12 mx-auto" />
-            <p className="text-[16px] font-semibold text-[var(--ink)]">No saved spots yet</p>
+            <p className="text-[16px] font-semibold text-[var(--ink)]">nothing saved yet</p>
             <p className="text-[13.5px] text-[var(--ink-muted)] max-w-[300px] mx-auto leading-relaxed">
-              Tap Save on any spot in Right Now or Explore to keep your shortlist here.
+              tap save on any spot to keep it handy here
             </p>
             <div className="pt-2">
               <button
@@ -106,7 +106,7 @@ export function SavedTab({
                 onClick={() => onNavigate('right-now')}
                 className="min-h-[42px] px-5 py-2 rounded-full bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-[var(--accent-on-solid)] text-[13px] font-semibold theme-transition cursor-pointer"
               >
-                Find spots nearby
+                find spots
               </button>
             </div>
           </div>
@@ -137,9 +137,9 @@ export function SavedTab({
         savedTrips.length === 0 ? (
           <div className="py-16 px-6 rounded-2xl bg-[var(--surface)] border border-[var(--hairline)] text-center space-y-3">
             <SavedDoodle className="w-12 h-12 mx-auto" />
-            <p className="text-[16px] font-semibold text-[var(--ink)]">No saved trips yet</p>
+            <p className="text-[16px] font-semibold text-[var(--ink)]">no saved trips yet</p>
             <p className="text-[13.5px] text-[var(--ink-muted)] max-w-[300px] mx-auto leading-relaxed">
-              Build a neighborhood-clustered day plan and save it here for easy access later.
+              map a day out and save it for later
             </p>
             <div className="pt-2">
               <button
@@ -147,7 +147,7 @@ export function SavedTab({
                 onClick={() => onNavigate('plan')}
                 className="min-h-[42px] px-5 py-2 rounded-full bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-[var(--accent-on-solid)] text-[13px] font-semibold theme-transition cursor-pointer"
               >
-                Plan a day
+                map the day out
               </button>
             </div>
           </div>

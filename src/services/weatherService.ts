@@ -10,48 +10,61 @@ export interface MoodOption {
 export const MOOD_OPTIONS: MoodOption[] = [
   {
     id: 'morning-sun',
-    label: 'Morning Sun',
-    sampleCondition: 'Sunny',
-    greetingPrefix: 'Good morning',
+    label: 'morning sun',
+    sampleCondition: 'sunny',
+    greetingPrefix: 'good morning',
   },
   {
     id: 'afternoon-sun',
-    label: 'Afternoon',
-    sampleCondition: 'Clear',
-    greetingPrefix: 'Warm afternoon',
+    label: 'afternoon',
+    sampleCondition: 'clear',
+    greetingPrefix: 'warm afternoon',
   },
   {
     id: 'overcast',
-    label: 'Overcast',
-    sampleCondition: 'Cloudy',
-    greetingPrefix: 'Misty day',
+    label: 'overcast',
+    sampleCondition: 'cloudy',
+    greetingPrefix: 'misty day',
   },
   {
     id: 'rainy',
-    label: 'Rainy',
-    sampleCondition: 'Drizzle',
-    greetingPrefix: 'Rainy day',
+    label: 'rainy',
+    sampleCondition: 'drizzle',
+    greetingPrefix: 'rainy day',
   },
   {
     id: 'golden-hour',
-    label: 'Golden Hour',
-    sampleCondition: 'Golden hour',
-    greetingPrefix: 'Good evening',
+    label: 'golden hour',
+    sampleCondition: 'golden hour',
+    greetingPrefix: 'good evening',
   },
   {
     id: 'night',
-    label: 'Night',
-    sampleCondition: 'Clear night',
-    greetingPrefix: 'Cozy night',
+    label: 'night',
+    sampleCondition: 'clear night',
+    greetingPrefix: 'cozy night',
   },
 ];
 
-export function getTimeOfDayPart(date: Date = new Date()): 'morning' | 'afternoon' | 'evening' | 'night' {
-  const hour = date.getHours();
+export function parseLocalHour(localTimeStr?: string): number | null {
+  if (!localTimeStr) return null;
+  const match = localTimeStr.match(/T(\d{1,2}):\d{2}/);
+  if (!match) return null;
+  const hour = Number(match[1]);
+  return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : null;
+}
+
+export function getTimeOfDayFromHour(
+  hour: number
+): 'morning' | 'afternoon' | 'evening' | 'night' {
   if (hour >= 5 && hour < 12) return 'morning';
   if (hour >= 12 && hour < 17) return 'afternoon';
   if (hour >= 17 && hour < 20) return 'evening';
   return 'night';
+}
+
+export function getTimeOfDayPart(date: Date = new Date()): 'morning' | 'afternoon' | 'evening' | 'night' {
+  return getTimeOfDayFromHour(date.getHours());
 }
 
 export function getDefaultMoodForClock(date: Date = new Date()): WeatherMood {
@@ -83,16 +96,17 @@ export function describeWeatherCode(code: number): {
 export function resolveMoodFromWeather(
   weatherCode: number,
   isDay: boolean,
-  date: Date = new Date()
+  localHour: number
 ): WeatherMood {
-  const part = getTimeOfDayPart(date);
+  const part = getTimeOfDayFromHour(localHour);
   const { kind } = describeWeatherCode(weatherCode);
 
   if (kind === 'rainy') return 'rainy';
-  if (!isDay || part === 'night') return 'night';
+  if (!isDay) return 'night';
   if (kind === 'overcast') return 'overcast';
   if (part === 'morning') return 'morning-sun';
   if (part === 'evening') return 'golden-hour';
+  if (part === 'night') return 'night';
   return 'afternoon-sun';
 }
 
@@ -101,51 +115,66 @@ export function formatGreeting(
   liveWeather: LiveWeather | null,
   isPreviewOverride: boolean
 ): string {
-  const part = getTimeOfDayPart();
+  const part = liveWeather ? getTimeOfDayFromHour(liveWeather.localHour) : getTimeOfDayPart();
 
   if (isPreviewOverride) {
     const meta = MOOD_OPTIONS.find((m) => m.id === activeMood);
-    if (!meta) return 'Hello';
+    if (!meta) return 'hey';
     if (activeMood === 'rainy') {
-      return `Rainy ${part === 'night' ? 'night' : part} · Preview`;
+      return `rainy ${part === 'night' ? 'night' : part} · preview`;
     }
     if (activeMood === 'overcast') {
-      return `Overcast ${part === 'night' ? 'evening' : part} · Preview`;
+      return `overcast ${part === 'night' ? 'evening' : part} · preview`;
     }
     return `${meta.greetingPrefix} · ${meta.sampleCondition}`;
   }
 
   if (liveWeather) {
     const temp = `${Math.round(liveWeather.temperatureC)}°C`;
-    const cond =
+    const cond = (
       activeMood === 'night' && liveWeather.conditionLabel === 'Sunny'
-        ? 'Clear'
-        : liveWeather.conditionLabel;
+        ? 'clear'
+        : liveWeather.conditionLabel
+    ).toLowerCase();
 
     if (activeMood === 'rainy') {
-      const timeWord = part === 'morning' ? 'morning' : part === 'afternoon' ? 'afternoon' : part === 'evening' ? 'evening' : 'night';
-      return `Rainy ${timeWord} · ${temp}`;
+      const timeWord =
+        part === 'morning'
+          ? 'morning'
+          : part === 'afternoon'
+          ? 'afternoon'
+          : part === 'evening'
+          ? 'evening'
+          : 'night';
+      return `rainy ${timeWord} · ${temp}`;
     }
     if (activeMood === 'overcast') {
-      const timeWord = part === 'morning' ? 'morning' : part === 'afternoon' ? 'afternoon' : part === 'evening' ? 'evening' : 'night';
+      const timeWord =
+        part === 'morning'
+          ? 'morning'
+          : part === 'afternoon'
+          ? 'afternoon'
+          : part === 'evening'
+          ? 'evening'
+          : 'night';
       return `${cond} ${timeWord} · ${temp}`;
     }
     if (activeMood === 'night') {
-      return `Clear night · ${temp}`;
+      return `clear night · ${temp}`;
     }
     if (activeMood === 'golden-hour') {
-      return `Good evening · ${temp}, ${cond}`;
+      return `good evening · ${temp}, ${cond}`;
     }
     if (activeMood === 'morning-sun') {
-      return `Good morning · ${temp}, ${cond}`;
+      return `good morning · ${temp}, ${cond}`;
     }
-    return `Good afternoon · ${temp}, ${cond}`;
+    return `good afternoon · ${temp}, ${cond}`;
   }
 
-  if (part === 'morning') return 'Good morning';
-  if (part === 'afternoon') return 'Good afternoon';
-  if (part === 'evening') return 'Good evening';
-  return 'Cozy night';
+  if (part === 'morning') return 'good morning';
+  if (part === 'afternoon') return 'good afternoon';
+  if (part === 'evening') return 'good evening';
+  return 'cozy night';
 }
 
 const weatherCache = new Map<string, { data: LiveWeather; ts: number }>();
@@ -159,12 +188,14 @@ export async function fetchLiveWeather(lat: number, lng: number): Promise<LiveWe
   }
 
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(String(lat))}&longitude=${encodeURIComponent(String(lng))}&current=temperature_2m,weather_code,is_day`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(String(lat))}&longitude=${encodeURIComponent(String(lng))}&current=temperature_2m,weather_code,is_day&timezone=auto`;
     const resp = await fetch(url);
     if (!resp.ok) return null;
 
     const json = (await resp.json()) as {
+      timezone?: string;
       current?: {
+        time?: string;
         temperature_2m?: number;
         weather_code?: number;
         is_day?: number;
@@ -174,17 +205,24 @@ export async function fetchLiveWeather(lat: number, lng: number): Promise<LiveWe
     const temp = json.current?.temperature_2m;
     const code = json.current?.weather_code ?? 0;
     const isDay = json.current?.is_day === 1;
+    const localTime = json.current?.time || '';
 
     if (typeof temp !== 'number') return null;
 
+    const parsedHour = parseLocalHour(localTime);
+    const localHour = parsedHour !== null ? parsedHour : isDay ? 13 : 22;
+
     const described = describeWeatherCode(code);
-    const mood = resolveMoodFromWeather(code, isDay);
+    const mood = resolveMoodFromWeather(code, isDay, localHour);
 
     const data: LiveWeather = {
       temperatureC: temp,
       weatherCode: code,
       conditionLabel: described.label,
       isDay,
+      localTime,
+      localHour,
+      timezone: json.timezone,
       mood,
     };
     weatherCache.set(key, { data, ts: Date.now() });

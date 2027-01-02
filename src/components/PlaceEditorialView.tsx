@@ -84,7 +84,7 @@ export function EditorialSpotRow({
                   <span aria-hidden="true" className="text-[var(--ink-muted)]">·</span>
                   <span className="inline-flex items-center gap-1 font-medium text-[var(--ink-soft)]">
                     <VegLeafDoodle className="w-3.5 h-3.5 text-[var(--accent)]" />
-                    <span>Veg</span>
+                    <span>veg</span>
                   </span>
                 </>
               )}
@@ -103,7 +103,7 @@ export function EditorialSpotRow({
                 rel="noopener noreferrer"
                 className="min-h-[40px] inline-flex items-center gap-1 px-4 py-2 rounded-full bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-[var(--accent-on-solid)] text-[13px] font-semibold theme-transition whitespace-nowrap"
               >
-                <span>go there</span>
+                <span>take me there</span>
                 <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2} />
               </a>
 
@@ -120,12 +120,12 @@ export function EditorialSpotRow({
                 {isSaved ? (
                   <>
                     <BookmarkCheck className="w-3.5 h-3.5" strokeWidth={1.85} />
-                    <span>Saved</span>
+                    <span>saved</span>
                   </>
                 ) : (
                   <>
                     <Bookmark className="w-3.5 h-3.5" strokeWidth={1.65} />
-                    <span>Save</span>
+                    <span>save</span>
                   </>
                 )}
               </button>
@@ -211,7 +211,7 @@ export function EditorialSpotRow({
               <span aria-hidden="true" className="text-[var(--ink-muted)]">·</span>
               <span className="inline-flex items-center gap-1 font-medium text-[var(--ink-soft)]">
                 <VegLeafDoodle className="w-3.5 h-3.5 text-[var(--accent)]" />
-                <span>Veg</span>
+                <span>veg</span>
               </span>
             </>
           )}
@@ -230,7 +230,7 @@ export function EditorialSpotRow({
             rel="noopener noreferrer"
             className="min-h-[40px] inline-flex items-center gap-1 px-4 py-2 rounded-full bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-[var(--accent-on-solid)] text-[13px] font-semibold theme-transition whitespace-nowrap"
           >
-            <span>go there</span>
+            <span>take me there</span>
             <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2} />
           </a>
 
@@ -247,12 +247,12 @@ export function EditorialSpotRow({
             {isSaved ? (
               <>
                 <BookmarkCheck className="w-3.5 h-3.5" strokeWidth={1.85} />
-                <span>Saved</span>
+                <span>saved</span>
               </>
             ) : (
               <>
                 <Bookmark className="w-3.5 h-3.5" strokeWidth={1.65} />
-                <span>Save</span>
+                <span>save</span>
               </>
             )}
           </button>
@@ -291,16 +291,16 @@ export function PlaceEditorialView({
   mode,
   savedIds,
   onToggleSave,
-  emptyWalkHint = 'No well-rated spots within walking distance here.',
-  emptyDriveHint = 'No well-reviewed spots found within a short drive.',
+  emptyWalkHint = 'nothing good close by — try by drive?',
+  emptyDriveHint = 'nothing fitting within ~20 min drive',
 }: PlaceEditorialViewProps) {
   if (loading) {
     return (
       <div className="space-y-10 pt-2">
         <section className="space-y-4">
           <div className="pb-2 border-b border-[var(--hairline)]">
-            <h2 className="text-[20px] font-semibold text-[var(--ink)]">Walkable</h2>
-            <p className="text-[13px] text-[var(--ink-muted)]">Under 1.5 km · on foot</p>
+            <h2 className="text-[20px] font-semibold text-[var(--ink)]">walkable</h2>
+            <p className="text-[13px] text-[var(--ink-muted)]">checking what&apos;s good around you...</p>
           </div>
           <EditorialSkeleton />
         </section>
@@ -324,10 +324,10 @@ export function PlaceEditorialView({
         <div className="flex items-baseline justify-between gap-3 pb-2.5 border-b border-[var(--hairline)]">
           <div>
             <h2 className="text-[21px] font-semibold tracking-[-0.015em] text-[var(--ink)]">
-              Walkable
+              walkable
             </h2>
             <p className="text-[13px] text-[var(--ink-muted)] mt-0.5">
-              Under 1.5 km · comfortable walk
+              under 1.5 km · easy walk
             </p>
           </div>
           {walkable.length > 0 && (
@@ -366,10 +366,10 @@ export function PlaceEditorialView({
         <div className="flex items-baseline justify-between gap-3 pb-2.5 border-b border-[var(--hairline)]">
           <div>
             <h2 className="text-[21px] font-semibold tracking-[-0.015em] text-[var(--ink)]">
-              By Drive
+              by drive
             </h2>
             <p className="text-[13px] text-[var(--ink-muted)] mt-0.5">
-              1.5–8.5 km · up to ~20 min drive
+              1.5–8.5 km · ~20 min drive
             </p>
           </div>
           {byDrive.length > 0 && (

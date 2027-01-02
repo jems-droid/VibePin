@@ -36,16 +36,16 @@ import {
 } from './components/Doodles';
 
 const FOOD_CHIPS: Array<{ id: FoodCategory; label: string }> = [
-  { id: 'proper_meal', label: 'Proper Meal' },
-  { id: 'quick_bite', label: 'Quick Bite' },
-  { id: 'tea_cafe', label: 'Tea / Cafe' },
+  { id: 'proper_meal', label: 'proper meal' },
+  { id: 'quick_bite', label: 'quick bite' },
+  { id: 'tea_cafe', label: 'chai / cafe' },
 ];
 
 const EXPLORE_CHIPS: Array<{ id: ExploreCategory; label: string }> = [
-  { id: 'chill_views', label: 'Chill / Views' },
-  { id: 'parks_walks', label: 'Parks / Walks' },
-  { id: 'culture_sights', label: 'Culture & Sights' },
-  { id: 'shopping_browse', label: 'Shopping / Browse' },
+  { id: 'chill_views', label: 'chill & views' },
+  { id: 'parks_walks', label: 'parks & walks' },
+  { id: 'culture_sights', label: 'sights & culture' },
+  { id: 'shopping_browse', label: 'browse & shops' },
 ];
 
 const MODE_CARDS: Array<{
@@ -55,18 +55,18 @@ const MODE_CARDS: Array<{
 }> = [
   {
     id: 'right-now',
-    title: 'Right Now',
-    subtitle: 'Food & cafes nearby',
+    title: 'hungry?',
+    subtitle: 'food & chai nearby',
   },
   {
     id: 'explore',
-    title: 'Explore',
-    subtitle: 'Sights, parks & spots',
+    title: 'no clue what to do?',
+    subtitle: 'chill spots, parks & views',
   },
   {
     id: 'plan',
-    title: 'Plan My Day',
-    subtitle: 'Clustered day plan',
+    title: 'map the day out',
+    subtitle: 'simple stops, no zigzagging',
   },
 ];
 
@@ -137,22 +137,23 @@ export default function App() {
     document.documentElement.dataset.mood = activeMood;
   }, [activeMood]);
 
-  // Fetch live weather from Open-Meteo whenever location changes
+  // Fetch live weather from Open-Meteo (with timezone=auto) whenever location changes
   useEffect(() => {
     if (!location) {
       setLiveWeather(null);
       return;
     }
+    setOverrideMood(null);
     let cancelled = false;
     fetchLiveWeather(location.lat, location.lng).then((data) => {
-      if (!cancelled && data) {
+      if (!cancelled) {
         setLiveWeather(data);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [location]);
+  }, [location?.lat, location?.lng]);
 
   // Right Now state
   const [foodCategory, setFoodCategory] = useState<FoodCategory>('proper_meal');
@@ -257,7 +258,7 @@ export default function App() {
 
   const handleAutoLocate = useCallback(() => {
     if (!('geolocation' in navigator)) {
-      setLocationError('GPS isn’t available in this browser. Type your area above instead.');
+      setLocationError('no gps here — just type your area above');
       return;
     }
     setLocating(true);
@@ -271,7 +272,7 @@ export default function App() {
         setLocating(false);
       },
       () => {
-        setLocationError('Location permission denied. Type your neighborhood or city above.');
+        setLocationError('location blocked — type your area above instead');
         setLocating(false);
       },
       { enableHighAccuracy: false, timeout: 7000, maximumAge: 300000 }
@@ -334,12 +335,12 @@ export default function App() {
       )}
       <div className="space-y-1.5">
         <h2 className="text-[20px] font-semibold tracking-[-0.015em] text-[var(--ink)]">
-          Set your location first
+          where are you first?
         </h2>
         <p className="text-[14px] text-[var(--ink-soft)] max-w-[330px] mx-auto leading-relaxed">
           {mode === 'right-now'
-            ? 'Share your area or GPS to see legit open eateries nearby — no supermarkets or chains.'
-            : 'Share your area or GPS to surface worthwhile sights, parks, and local shops.'}
+            ? 'drop your area or tap find me to see what’s open nearby.'
+            : 'drop your area or tap find me to see chill spots, parks & views nearby.'}
         </p>
       </div>
       <LocationPrompt
@@ -396,7 +397,7 @@ export default function App() {
               className="inline-flex items-center gap-1.5 min-h-[40px] px-3 -ml-3 rounded-full text-[14px] font-medium text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-[var(--surface)] theme-transition cursor-pointer whitespace-nowrap"
             >
               <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
-              <span>Back</span>
+              <span>back</span>
             </button>
           )}
 
@@ -410,7 +411,7 @@ export default function App() {
                   : 'text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-[var(--surface)]'
               }`}
             >
-              {totalSaved > 0 ? `Saved (${totalSaved})` : 'Saved'}
+              {totalSaved > 0 ? `saved (${totalSaved})` : 'saved'}
             </button>
 
             <MoodPreviewMenu
@@ -431,7 +432,7 @@ export default function App() {
                     {greetingText}
                   </p>
                   <h1 className="text-[34px] sm:text-[40px] font-semibold tracking-[-0.03em] leading-[1.1] text-[var(--ink)]">
-                    Where are we going?
+                    where are we going?
                   </h1>
                 </div>
 
@@ -497,11 +498,11 @@ export default function App() {
                   <div className="flex items-center gap-2.5">
                     <HungryDoodle active className="w-8 h-8 shrink-0" />
                     <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-[-0.025em] leading-[1.15] text-[var(--ink)]">
-                      Right Now
+                      hungry?
                     </h1>
                   </div>
                   <p className="text-[14px] text-[var(--ink-soft)] mt-1">
-                    Open local eateries — no supermarkets, hardware, or generic chains.
+                    open local spots nearby — no supermarkets or chains
                   </p>
                 </div>
 
@@ -552,7 +553,7 @@ export default function App() {
                       }`}
                     >
                       <VegLeafDoodle className="w-3.5 h-3.5" />
-                      <span>Veg</span>
+                      <span>veg</span>
                     </button>
                   </div>
 
@@ -564,8 +565,8 @@ export default function App() {
                     mode="food"
                     savedIds={savedPlaceIds}
                     onToggleSave={handleToggleSavePlace}
-                    emptyWalkHint="No well-rated open eateries within 1.5 km — see By Drive below."
-                    emptyDriveHint="No well-reviewed open spots found within ~20 min drive for this filter."
+                    emptyWalkHint="nothing good close by — try by drive?"
+                    emptyDriveHint="nothing open within ~20 min drive for this right now"
                   />
                 </>
               )}
@@ -583,11 +584,11 @@ export default function App() {
                   <div className="flex items-center gap-2.5">
                     <CompassDoodle active className="w-8 h-8 shrink-0" />
                     <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-[-0.025em] leading-[1.15] text-[var(--ink)]">
-                      Explore
+                      no clue what to do?
                     </h1>
                   </div>
                   <p className="text-[14px] text-[var(--ink-soft)] mt-1">
-                    Curated sights, parks, and real shops worth visiting nearby.
+                    chill spots, parks, sights & real shops around you
                   </p>
                 </div>
 
@@ -636,8 +637,8 @@ export default function App() {
                     mode="explore"
                     savedIds={savedPlaceIds}
                     onToggleSave={handleToggleSavePlace}
-                    emptyWalkHint="No well-reviewed spots in this category within walking distance."
-                    emptyDriveHint="No well-reviewed spots found within ~20 min drive for this category."
+                    emptyWalkHint="nothing good close by — try by drive?"
+                    emptyDriveHint="nothing fitting within ~20 min drive for this right now"
                   />
                 </>
               )}
@@ -678,7 +679,7 @@ export default function App() {
         {/* Quiet minimal attribution footer */}
         <footer className="mt-14 pt-5 border-t border-[var(--hairline)] text-center text-[11.5px] text-[var(--ink-muted)] space-y-1">
           <p>
-            Place data &amp; maps via{' '}
+            places &amp; maps via{' '}
             <a
               href="https://cloud.google.com/maps-platform/terms?utm_campaign=gmp_mcp_codeassist_v1_aistudio"
               target="_blank"
@@ -688,7 +689,7 @@ export default function App() {
               Google Maps Platform
             </a>
             {' · '}
-            Weather via{' '}
+            weather via{' '}
             <a
               href="https://open-meteo.com/"
               target="_blank"

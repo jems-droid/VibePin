@@ -13,6 +13,9 @@ export interface LiveWeather {
   weatherCode: number;
   conditionLabel: string;
   isDay: boolean;
+  localTime: string;
+  localHour: number;
+  timezone?: string;
   mood: WeatherMood;
 }
 

@@ -75,7 +75,7 @@ export function MoodPreviewMenu({
           className="absolute right-0 mt-2 w-48 p-1.5 rounded-2xl bg-[var(--menu-bg)] border border-[var(--hairline)] backdrop-blur-md z-50 animate-view-in"
         >
           <p className="px-3 pt-1.5 pb-1 text-[11px] font-medium text-[var(--ink-muted)]">
-            Atmosphere
+            mood
           </p>
 
           <button
@@ -92,7 +92,7 @@ export function MoodPreviewMenu({
             }`}
           >
             <RotateCcw className="w-3.5 h-3.5 shrink-0" strokeWidth={1.7} />
-            <span>Live weather</span>
+            <span>live weather</span>
           </button>
 
           <div className="my-1 border-t border-[var(--hairline)]" />
@@ -115,7 +115,7 @@ export function MoodPreviewMenu({
                 }`}
               >
                 <MoodIcon mood={opt.id} className="w-4 h-4 shrink-0" />
-                <span>{opt.label}</span>
+                <span>{opt.label.toLowerCase()}</span>
               </button>
             );
           })}

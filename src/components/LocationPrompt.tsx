@@ -32,7 +32,7 @@ export function LocationPrompt({
     e.preventDefault();
     const cleaned = draft.trim();
     if (!cleaned) {
-      setFormError('Enter a neighborhood, street, or city first.');
+      setFormError('type an area or city first');
       return;
     }
     setSearching(true);
@@ -44,7 +44,7 @@ export function LocationPrompt({
         setDraft('');
         setEditing(false);
       } else {
-        setFormError(res.error || 'Could not find that place.');
+        setFormError(res.error || 'couldn’t find that spot');
       }
     } finally {
       setSearching(false);
@@ -101,8 +101,8 @@ export function LocationPrompt({
               setDraft(e.target.value);
               if (formError) setFormError(null);
             }}
-            placeholder="Where are you?"
-            aria-label="Where are you?"
+            placeholder="where are you rn?"
+            aria-label="where are you rn?"
             className="w-full min-h-[48px] pl-10 pr-20 py-2.5 rounded-full bg-[var(--surface)] border border-[var(--hairline)] text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:bg-[var(--surface-hover)] focus:ring-2 focus:ring-[var(--accent)]/35 theme-transition"
           />
           <button
@@ -110,7 +110,7 @@ export function LocationPrompt({
             disabled={searching || !draft.trim()}
             className="absolute right-1.5 min-h-[36px] px-4 py-1.5 rounded-full bg-[var(--ink)] hover:bg-[var(--accent-solid)] text-[var(--bg-from)] hover:text-[var(--accent-on-solid)] text-[12.5px] font-semibold theme-transition cursor-pointer disabled:opacity-35 whitespace-nowrap"
           >
-            {searching ? '...' : 'Set'}
+            {searching ? '...' : 'go'}
           </button>
         </div>
 
@@ -129,7 +129,7 @@ export function LocationPrompt({
             ) : (
               <Crosshair className="w-4 h-4" strokeWidth={1.75} />
             )}
-            <span>{locating ? 'Finding you...' : 'Use my location'}</span>
+            <span>{locating ? 'finding you...' : 'find me'}</span>
           </button>
 
           {location && (
@@ -159,7 +159,7 @@ export function LocationPrompt({
             }}
             className="text-[12px] text-[var(--ink-muted)] hover:text-[var(--accent-ink)] underline decoration-[var(--hairline)] cursor-pointer theme-transition"
           >
-            Clear saved location
+            clear location
           </button>
         </div>
       )}

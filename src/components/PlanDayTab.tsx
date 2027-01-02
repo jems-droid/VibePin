@@ -83,12 +83,12 @@ export function PlanTimeline({
             {isSaved ? (
               <>
                 <BookmarkCheck className="w-4 h-4" strokeWidth={1.85} />
-                <span>Saved</span>
+                <span>saved</span>
               </>
             ) : (
               <>
                 <Bookmark className="w-4 h-4 text-[var(--accent)]" strokeWidth={1.65} />
-                <span>Save trip</span>
+                <span>save trip</span>
               </>
             )}
           </button>
@@ -99,7 +99,7 @@ export function PlanTimeline({
               onClick={onGoToSavedTrips}
               className="text-[12.5px] font-medium text-[var(--accent-ink)] hover:underline cursor-pointer whitespace-nowrap"
             >
-              View saved
+              see saved
             </button>
           )}
         </div>
@@ -190,7 +190,7 @@ export function PlanTimeline({
                                 rel="noopener noreferrer"
                                 className="shrink-0 self-start sm:self-auto min-h-[38px] inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-[var(--accent-on-solid)] text-[12.5px] font-semibold theme-transition whitespace-nowrap"
                               >
-                                <span>go there</span>
+                                <span>take me there</span>
                                 <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2} />
                               </a>
                             </div>
@@ -251,7 +251,7 @@ export function PlanDayTab({
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!destination.trim()) {
-      setError('Enter a destination or neighborhood first.');
+      setError('drop a spot or area first');
       return;
     }
     setLoading(true);
@@ -272,7 +272,7 @@ export function PlanDayTab({
       const msg =
         err instanceof Error
           ? err.message
-          : 'Could not generate a plan right now. Please try again.';
+          : 'couldn’t map the day right now — try again in a bit';
       setError(msg);
     } finally {
       setLoading(false);
@@ -285,11 +285,11 @@ export function PlanDayTab({
         <div className="flex items-center gap-2.5">
           <NotebookDoodle active className="w-8 h-8 shrink-0" />
           <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-[-0.025em] leading-[1.15] text-[var(--ink)]">
-            Plan My Day
+            map the day out
           </h1>
         </div>
         <p className="text-[14.5px] text-[var(--ink-soft)] mt-1.5 leading-relaxed">
-          Neighborhood-clustered stops so you skip cross-town traffic.
+          simple stops, no zigzagging across town
         </p>
       </div>
 
@@ -302,7 +302,7 @@ export function PlanDayTab({
             htmlFor="plan-destination"
             className="block text-[13px] font-medium text-[var(--ink-soft)] mb-2"
           >
-            Where are you headed?
+            where to?
           </label>
           <input
             id="plan-destination"
@@ -312,14 +312,14 @@ export function PlanDayTab({
               setDestination(e.target.value);
               if (error) setError(null);
             }}
-            placeholder="Neighborhood or city"
+            placeholder="where are you rn?"
             className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-[var(--surface-strong)] text-[14.5px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40 theme-transition"
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <span className="block text-[12.5px] font-medium text-[var(--ink-soft)] mb-2">Duration</span>
+            <span className="block text-[12.5px] font-medium text-[var(--ink-soft)] mb-2">duration</span>
             <div className="flex flex-wrap gap-1.5">
               {DURATIONS.map((opt) => (
                 <button
@@ -332,14 +332,14 @@ export function PlanDayTab({
                       : 'bg-[var(--surface-strong)] text-[var(--ink-soft)] hover:text-[var(--ink)]'
                   }`}
                 >
-                  {opt}
+                  {opt.toLowerCase()}
                 </button>
               ))}
             </div>
           </div>
 
           <div>
-            <span className="block text-[12.5px] font-medium text-[var(--ink-soft)] mb-2">Budget</span>
+            <span className="block text-[12.5px] font-medium text-[var(--ink-soft)] mb-2">budget</span>
             <div className="flex flex-wrap gap-1.5">
               {BUDGETS.map((opt) => (
                 <button
@@ -352,14 +352,14 @@ export function PlanDayTab({
                       : 'bg-[var(--surface-strong)] text-[var(--ink-soft)] hover:text-[var(--ink)]'
                   }`}
                 >
-                  {opt}
+                  {opt.toLowerCase()}
                 </button>
               ))}
             </div>
           </div>
 
           <div>
-            <span className="block text-[12.5px] font-medium text-[var(--ink-soft)] mb-2">Pace</span>
+            <span className="block text-[12.5px] font-medium text-[var(--ink-soft)] mb-2">pace</span>
             <div className="flex flex-wrap gap-1.5">
               {PACES.map((opt) => (
                 <button
@@ -372,7 +372,7 @@ export function PlanDayTab({
                       : 'bg-[var(--surface-strong)] text-[var(--ink-soft)] hover:text-[var(--ink)]'
                   }`}
                 >
-                  {opt}
+                  {opt.toLowerCase()}
                 </button>
               ))}
             </div>
@@ -391,7 +391,7 @@ export function PlanDayTab({
             }`}
           >
             <VegLeafDoodle className="w-3.5 h-3.5" />
-            <span>Veg-Friendly</span>
+            <span>veg-friendly</span>
           </button>
 
           <button
@@ -402,10 +402,10 @@ export function PlanDayTab({
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Mapping your day...</span>
+                <span>mapping it out...</span>
               </>
             ) : (
-              <span>Build my plan</span>
+              <span>map it out</span>
             )}
           </button>
         </div>
@@ -421,7 +421,7 @@ export function PlanDayTab({
         <div className="py-12 px-6 text-center flex flex-col items-center">
           <NotebookDoodle className="w-11 h-11 mb-3 opacity-80" />
           <p className="text-[14.5px] text-[var(--ink-muted)] max-w-[340px] leading-relaxed">
-            Pick your destination and pace above to generate an expandable timeline grouped into walkable pockets.
+            pick a spot and pace above — we&apos;ll keep stops close so you aren&apos;t crisscrossing town.
           </p>
         </div>
       )}
